@@ -2,4 +2,5 @@
 share/openvpn
 scripts/tmp
 .idea/
+.direnv/
 result

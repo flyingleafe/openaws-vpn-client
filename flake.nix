@@ -17,8 +17,8 @@
         };
 
         toolchain = (pkgs.rustChannelOf {
-          channel = "1.76.0";
-          sha256 = "sha256-e4mlaJehWBymYxJGgnbuCObVlqMlQSilZ8FljG9zPHY=";
+          channel = "1.88.0";
+          sha256 = "sha256-Qxt8XAuaUR2OMdKbN4u8dBJOhSHxS+uS06Wl9+flVEk";
         }).rust;
 
         naersk' = pkgs.callPackage naersk {
