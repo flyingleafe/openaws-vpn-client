@@ -1,5 +1,6 @@
-use crate::dns::DnsResolver;
-use crate::{LocalConfig, VpnApp};
+use crate::VpnApp;
+use openaws_vpn_client::dns::DnsResolver;
+use openaws_vpn_client::local_config::LocalConfig;
 use gtk::prelude::*;
 use gtk::FileChooserButton;
 use std::rc::Rc;

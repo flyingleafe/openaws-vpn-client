@@ -1,8 +1,9 @@
-use crate::config::Config;
-use crate::dns::DnsResolver;
-use crate::state_manager::StateManager;
-use crate::task::{OavcProcessTask, OavcTask};
 use crate::{ConnectionManager, Log};
+use crate::state_manager::StateManager;
+use openaws_vpn_client::config::Config;
+use openaws_vpn_client::dns::DnsResolver;
+use openaws_vpn_client::logger::Logger;
+use openaws_vpn_client::task::{OavcProcessTask, OavcTask};
 use gtk::{Button, Label};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -10,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use tokio::runtime::Runtime;
 
 pub struct VpnApp {
-    pub log: Arc<Log>,
+    pub log: Arc<dyn Logger>,
     pub config: Rc<Config>,
     pub server: RefCell<Option<OavcTask<()>>>,
     pub openvpn: RefCell<Option<OavcTask<()>>>,
@@ -44,7 +45,7 @@ impl VpnApp {
         }
     }
 
-    pub fn setup_state_manager(&self, label: Rc<Label>, log: Arc<Log>, btn: Rc<Button>) {
+    pub fn setup_state_manager(&self, label: Rc<Label>, log: Arc<dyn Logger>, btn: Rc<Button>) {
         let mut b = self.state.lock().unwrap();
         *b = Some(StateManager::new(label, log, btn));
     }

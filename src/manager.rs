@@ -1,7 +1,8 @@
-use crate::cmd::run_ovpn;
-use crate::config::Pwd;
-use crate::task::OavcTask;
-use crate::{State, VpnApp};
+use crate::app::State;
+use crate::VpnApp;
+use openaws_vpn_client::cmd::run_ovpn;
+use openaws_vpn_client::config::Pwd;
+use openaws_vpn_client::task::OavcTask;
 use gtk::Label;
 use std::ops::Deref;
 use std::rc::{Rc, Weak};
@@ -38,7 +39,7 @@ impl ConnectionManager {
             let app = self.app.lock().unwrap();
             let app = app.upgrade().unwrap();
             let state = { *(app.state.lock().unwrap()).as_ref().unwrap().state.borrow() };
-            app.log.append(format!("Handling... {:?}", &state));
+            app.log.append(&format!("Handling... {:?}", &state));
             state
         };
 
@@ -54,7 +55,7 @@ impl ConnectionManager {
             let app = self.app.lock().unwrap();
             let app = app.upgrade().unwrap();
             let state = { *(app.state.lock().unwrap()).as_ref().unwrap().state.borrow() };
-            app.log.append(format!("Handling... {:?}", &state));
+            app.log.append(&format!("Handling... {:?}", &state));
             state
         };
 

@@ -1,25 +1,19 @@
 mod app;
-mod cmd;
-mod config;
 mod consts;
-mod dns;
+mod gui_saml_server;
 mod handlers;
-mod local_config;
 mod log;
 mod manager;
-mod saml_server;
 mod state_manager;
-mod storage;
-mod task;
 
 use crate::app::{State, VpnApp};
-use crate::cmd::kill_openvpn;
 use crate::consts::*;
+use crate::gui_saml_server::SamlServer;
 use crate::handlers::OnFileChooseHandler;
-use crate::local_config::LocalConfig;
 use crate::log::Log;
 use crate::manager::ConnectionManager;
-use crate::saml_server::SamlServer;
+use openaws_vpn_client::cmd::kill_openvpn;
+use openaws_vpn_client::local_config::LocalConfig;
 use gtk::prelude::*;
 use gtk::{
     Application, ApplicationWindow, Button, FileChooserButton, FileFilter, Grid, Label,

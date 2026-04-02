@@ -1,17 +1,17 @@
 use crate::cmd::{kill_openvpn, ProcessInfo};
-use crate::Log;
+use crate::logger::Logger;
 use std::sync::Arc;
 
 pub struct OavcTask<T> {
     pub name: String,
     pub handle: tokio::task::JoinHandle<T>,
-    pub log: Arc<Log>,
+    pub log: Arc<dyn Logger>,
 }
 
 pub struct OavcProcessTask<T> {
     pub name: String,
     pub handle: tokio::task::JoinHandle<T>,
-    pub log: Arc<Log>,
+    pub log: Arc<dyn Logger>,
     pub info: Arc<ProcessInfo>,
 }
 
@@ -29,7 +29,7 @@ impl<T> OavcProcessTask<T> {
     pub fn new(
         name: String,
         handle: tokio::task::JoinHandle<T>,
-        log: Arc<Log>,
+        log: Arc<dyn Logger>,
         info: Arc<ProcessInfo>,
     ) -> Self {
         Self {

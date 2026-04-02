@@ -1,5 +1,5 @@
 use crate::config::Config;
-use crate::Log;
+use crate::logger::Logger;
 use domain::base::iana::Class;
 use domain::base::{Dname, Rtype};
 use domain::rdata::A;
@@ -11,14 +11,15 @@ use std::str::FromStr;
 use std::sync::Arc;
 use tokio::runtime::Runtime;
 
+#[allow(dead_code)]
 pub struct DnsResolver {
     pub config: Rc<Config>,
-    pub log: Arc<Log>,
+    pub log: Arc<dyn Logger>,
     pub runtime: Arc<Runtime>,
 }
 
 impl DnsResolver {
-    pub fn new(config: Rc<Config>, log: Arc<Log>, runtime: Arc<Runtime>) -> Self {
+    pub fn new(config: Rc<Config>, log: Arc<dyn Logger>, runtime: Arc<Runtime>) -> Self {
         Self {
             config,
             log,
@@ -26,50 +27,53 @@ impl DnsResolver {
         }
     }
 
+    #[allow(dead_code)]
     fn resolve_to_ip_list(&self, remote: String) -> Vec<IpAddr> {
-        self.log
-            .append(format!("Looking up into '{}'...", remote).as_str());
-
-        let resolver = domain::resolv::StubResolver::new();
-        let d: domain::base::Dname<Vec<u8>> = Dname::from_str(&remote).unwrap();
-        let r = self
-            .runtime
-            .block_on(async { resolver.query((d, Rtype::A, Class::In)).await })
-            .unwrap();
-
-        let msg = r.into_message();
-        let ans = msg.answer().unwrap().limit_to::<A>();
-        let all = ans
-            .filter(|v| v.is_ok())
-            .map(|v| v.unwrap())
-            .map(|v| v.into_data())
-            .map(|v| v.addr())
-            .map(|v| IpAddr::V4(v))
-            .inspect(|v| self.log.append(format!("Resolved '{}'.", v).as_str()))
-            .collect::<Vec<_>>();
-        all
+        resolve_to_ip_list_impl(remote, &*self.log, &self.runtime)
     }
-
 
     pub fn resolve_addresses(&self) {
         let remote = self.config.remote.lock().unwrap().deref().clone().unwrap();
-
-        let random_start = rng_domain();
-        let remote_with_rng_domain = format!("{}.{}", random_start, remote.0);
-
-
-        let mut all = self.resolve_to_ip_list(remote_with_rng_domain.clone());
-        if all.is_empty() {
-            self.log
-                .append(format!("Unable to resolve any addresses at '{}'.", remote_with_rng_domain.as_str()));
-            self.log.append("Attempting to resolve without any randomized domain...");
-            all = self.resolve_to_ip_list(remote.0);
-        };
-
-
+        let all = resolve_remote(&remote.0, &*self.log, &self.runtime);
         let mut br = self.config.addresses.lock().unwrap();
         *br = Some(all);
     }
+}
+
+pub fn resolve_remote(remote_host: &str, log: &dyn Logger, runtime: &Runtime) -> Vec<IpAddr> {
+    let random_start = rng_domain();
+    let remote_with_rng_domain = format!("{}.{}", random_start, remote_host);
+
+    let mut all = resolve_to_ip_list_impl(remote_with_rng_domain.clone(), log, runtime);
+    if all.is_empty() {
+        log.append(&format!("Unable to resolve any addresses at '{}'.", remote_with_rng_domain));
+        log.append("Attempting to resolve without any randomized domain...");
+        all = resolve_to_ip_list_impl(remote_host.to_string(), log, runtime);
+    }
+
+    all
+}
+
+fn resolve_to_ip_list_impl(remote: String, log: &dyn Logger, runtime: &Runtime) -> Vec<IpAddr> {
+    log.append(&format!("Looking up into '{}'...", remote));
+
+    let resolver = domain::resolv::StubResolver::new();
+    let d: domain::base::Dname<Vec<u8>> = Dname::from_str(&remote).unwrap();
+    let r = runtime
+        .block_on(async { resolver.query((d, Rtype::A, Class::In)).await })
+        .unwrap();
+
+    let msg = r.into_message();
+    let ans = msg.answer().unwrap().limit_to::<A>();
+    let all = ans
+        .filter(|v| v.is_ok())
+        .map(|v| v.unwrap())
+        .map(|v| v.into_data())
+        .map(|v| v.addr())
+        .map(|v| IpAddr::V4(v))
+        .inspect(|v| log.append(&format!("Resolved '{}'.", v)))
+        .collect::<Vec<_>>();
+    all
 }
 
 fn rng_domain() -> String {
