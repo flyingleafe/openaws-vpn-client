@@ -1,3 +1,4 @@
+use openaws_vpn_client::logger::Logger;
 use gtk::glib::idle_add;
 use gtk::prelude::*;
 use gtk::{ScrolledWindow, TextView};
@@ -71,5 +72,15 @@ impl Log {
 
             Continue(false)
         });
+    }
+}
+
+impl Logger for Log {
+    fn append(&self, text: &str) {
+        Log::append(self, text);
+    }
+
+    fn append_process(&self, pid: u32, text: &str) {
+        Log::append_process(self, pid, text);
     }
 }

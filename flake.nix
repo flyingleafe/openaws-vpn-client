@@ -27,21 +27,40 @@
         };
 
       in with pkgs; rec {
-        defaultPackage = naersk'.buildPackage {
-          src = ./.;
-          buildInputs = [ pkg-config glib gtk3 xdg-utils ];
-          nativeBuildInputs = [ pkg-config wrapGAppsHook makeWrapper ];
+        packages = {
+          default = naersk'.buildPackage {
+            src = ./.;
+            buildInputs = [ pkg-config glib gtk3 xdg-utils ];
+            nativeBuildInputs = [ pkg-config wrapGAppsHook makeWrapper ];
 
-          postInstall = ''
-            cp -r $src/share $out/share
-            wrapProgram "$out/bin/openaws-vpn-client" \
-              --set-default OPENVPN_FILE "${openvpn-patched}/bin/openvpn" \
-              --set-default SHARED_DIR "$out/share"
-          '';
+            postInstall = ''
+              cp -r $src/share $out/share
+              wrapProgram "$out/bin/openaws-vpn-client" \
+                --set-default OPENVPN_FILE "${openvpn-patched}/bin/openvpn" \
+                --set-default SHARED_DIR "$out/share"
+            '';
+          };
+
+          cli = naersk'.buildPackage {
+            src = ./.;
+            cargoBuildOptions = x: x ++ [ "--bin" "openaws-vpn-cli" "--no-default-features" ];
+            buildInputs = [ pkg-config ];
+            nativeBuildInputs = [ pkg-config makeWrapper ];
+
+            postInstall = ''
+              cp -r $src/share $out/share
+              wrapProgram "$out/bin/openaws-vpn-cli" \
+                --set-default OPENVPN_FILE "${openvpn-patched}/bin/openvpn" \
+                --set-default SHARED_DIR "$out/share"
+            '';
+          };
         };
 
+        defaultPackage = packages.default;
+
         overlays.default = final: prev: {
-          openaws-vpn-client = self.outputs.defaultPackage.${prev.system};
+          openaws-vpn-client = self.outputs.packages.${prev.system}.default;
+          openaws-vpn-cli = self.outputs.packages.${prev.system}.cli;
         };
 
         openvpn-patched =

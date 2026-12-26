@@ -18,8 +18,12 @@ documentation = "https://docs.rs/openaws-vpn-client/"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[features]
+default = ["gui"]
+gui = ["gtk"]
+
 [dependencies]
-gtk = "=0.15.5"
+gtk = { version = "=0.15.5", optional = true }
 lazy_static = "=1.4.0"
 tokio = { version = "=1.14.0", features = ["full"] }
 warp = "=0.3"
@@ -31,6 +35,15 @@ open = "=2.0.2"
 tokio-stream = "=0.1.8"
 temp-dir = "=0.1.11"
 ctrlc = "=3.2.1"
+
+[[bin]]
+name = "openaws-vpn-client"
+path = "src/main.rs"
+required-features = ["gui"]
+
+[[bin]]
+name = "openaws-vpn-cli"
+path = "src/bin/cli.rs"
 
 [profile.release]
 strip = "symbols"

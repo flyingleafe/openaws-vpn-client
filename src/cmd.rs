@@ -1,5 +1,6 @@
+use crate::logger::Logger;
+use crate::local_config::LocalConfig;
 use crate::saml_server::Saml;
-use crate::{LocalConfig, Log};
 use lazy_static::lazy_static;
 use std::env;
 use std::ffi::OsString;
@@ -36,7 +37,7 @@ pub struct AwsSaml {
     pub pwd: String,
 }
 
-pub async fn run_ovpn(log: Arc<Log>, config: PathBuf, addr: String, port: u16) -> AwsSaml {
+pub async fn run_ovpn(log: Arc<dyn Logger>, config: PathBuf, addr: String, port: u16) -> AwsSaml {
     let path = Path::new(SHARED_DIR.as_str()).join(DEFAULT_PWD_FILE);
     if !path.exists() {
         println!("{:?} does not exist in {:?}!", path, env::current_dir().unwrap());
@@ -105,12 +106,13 @@ pub async fn run_ovpn(log: Arc<Log>, config: PathBuf, addr: String, port: u16) -
 }
 
 pub async fn connect_ovpn(
-    log: Arc<Log>,
+    log: Arc<dyn Logger>,
     config: PathBuf,
     addr: String,
     port: u16,
     saml: Saml,
     process_info: Arc<ProcessInfo>,
+    use_sudo: bool,
 ) -> i32 {
     let temp = TempDir::new().unwrap();
     let temp_pwd = temp.child("pwd.txt");
@@ -124,7 +126,8 @@ pub async fn connect_ovpn(
 
     let b = std::fs::canonicalize(temp_pwd).unwrap().to_path_buf();
 
-    let mut out = tokio::process::Command::new("pkexec")
+    let escalate = if use_sudo { "sudo" } else { "pkexec" };
+    let mut out = tokio::process::Command::new(escalate)
         .arg(OPENVPN_FILE.as_str())
         .arg("--config")
         .arg(config)
@@ -182,10 +185,16 @@ pub async fn connect_ovpn(
 }
 
 pub fn kill_openvpn(pid: u32) {
+    kill_openvpn_with(pid, false);
+}
+
+pub fn kill_openvpn_with(pid: u32, use_sudo: bool) {
     if pid == 0 || pid == 1 {
         LocalConfig::save_last_pid(None);
         return;
     }
+
+    let escalate = if use_sudo { "sudo" } else { "pkexec" };
 
     let info = Command::new("ps")
         .arg("-o")
@@ -203,7 +212,7 @@ pub fn kill_openvpn(pid: u32) {
                     && last.contains("--auth-user-pass /")
                     && last.ends_with("pwd.txt")
                 {
-                    let mut p = Command::new("pkexec")
+                    let mut p = Command::new(escalate)
                         .arg("kill")
                         .arg(format!("{}", pid))
                         .spawn()
